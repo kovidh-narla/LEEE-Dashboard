@@ -170,6 +170,9 @@
       color: var(--text-primary);
       cursor: pointer;
       transition: border-color var(--transition-fast);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .countdown-pill:hover { border-color: var(--accent-primary); }
     .countdown-dot {
@@ -178,6 +181,113 @@
       border-radius: 50%;
       background: var(--success);
       box-shadow: 0 0 8px var(--success);
+      flex-shrink: 0;
+    }
+
+    /* Prominent 4-Box Digital Countdown Timer */
+    .countdown-widget {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .cd-boxes {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cd-box {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .cd-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .cd-unit {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .cd-sep {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .cd-settings-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .cd-settings-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    /* Device-Responsive Countdown Visibility & Sizing */
+    .countdown-pill-wrap {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Laptop (Dell DC15250): Prominent 4-box in center of header */
+    html[data-device="laptop"] .countdown-widget {
+      order: 0;
+    }
+
+    /* Tablet (Lenovo Tab K10): Sleek compact 4-box next to device switcher */
+    html[data-device="tablet"] .countdown-widget {
+      padding: 3px 6px;
+      gap: 4px;
+      order: 2;
+    }
+    html[data-device="tablet"] .cd-box {
+      padding: 3px 5px;
+    }
+    html[data-device="tablet"] .cd-val {
+      font-size: 12px;
+    }
+    html[data-device="tablet"] .cd-unit {
+      font-size: 9.5px;
+    }
+
+    /* Phone (JioPhone Next): Single-line pill badge below header title */
+    html[data-device="phone"] .countdown-widget {
+      display: none;
+    }
+    html[data-device="phone"] .countdown-pill-wrap {
+      display: inline-flex;
+    }
+    @media (max-width: 540px) {
+      .countdown-widget { display: none; }
+      .countdown-pill-wrap { display: inline-flex; }
     }
 
     /* Device Switcher Bar */
@@ -956,13 +1066,29 @@
       <div class="brand-text">
         <div class="brand-title">IIIT-H LEEE 2027 (CSD Track)</div>
         <div class="brand-subtitle">
-          <span>Dec 14, 2026 &ndash; Apr 2027</span>
-          <button class="countdown-pill" id="countdownBtn" title="Click to adjust target exam date">
-            <span class="countdown-dot"></span>
-            <span id="countdownText">Loading countdown...</span>
-          </button>
+          <span>Dec 14, 2026 &ndash; May 2027</span>
+          <span class="countdown-pill-wrap">
+            <button class="countdown-pill" id="countdownPillBtn" title="Click to set exam date &amp; time">
+              <span class="countdown-dot"></span>
+              <span id="countdownPillText">000d 00h 00m 00s left</span>
+            </button>
+          </span>
         </div>
       </div>
+    </div>
+
+    <!-- Prominent 4-Box Live Countdown (Laptop Center / Tablet Compact) -->
+    <div class="countdown-widget" aria-label="Live Countdown to IIIT-H LEEE 2027">
+      <div class="cd-boxes" id="countdownBoxes">
+        <span class="cd-box"><span class="cd-val" id="cdDays">000</span><span class="cd-unit">d</span></span>
+        <span class="cd-sep">:</span>
+        <span class="cd-box"><span class="cd-val" id="cdHours">00</span><span class="cd-unit">h</span></span>
+        <span class="cd-sep">:</span>
+        <span class="cd-box"><span class="cd-val" id="cdMins">00</span><span class="cd-unit">m</span></span>
+        <span class="cd-sep">:</span>
+        <span class="cd-box"><span class="cd-val" id="cdSecs">00</span><span class="cd-unit">s</span></span>
+      </div>
+      <button class="cd-settings-btn" id="countdownBtn" title="Set Exam Date &amp; Time" aria-label="Set Exam Date">⚙️</button>
     </div>
 
     <!-- 3 Device-Mode Switcher Widgets + Auto-Detect -->
@@ -1046,18 +1172,19 @@
     </div>
   </div>
 
-  <!-- Exam Date Modal -->
+  <!-- Exam Date & Time Modal -->
   <div class="modal-backdrop" id="examModal">
-    <div class="modal-card" style="max-width:380px;">
+    <div class="modal-card" style="max-width:400px;">
       <div class="modal-header">
-        <div class="modal-title">IIIT-H LEEE 2027 Target Date</div>
+        <div class="modal-title">IIIT-H LEEE 2027 Exam Date &amp; Time</div>
         <button class="icon-btn" id="closeExamModal">&times;</button>
       </div>
       <p style="font-size:12.5px;color:var(--text-secondary);">
-        Default is set to April 18, 2027 (right after the Apr 5&ndash;17 Final Mock Sprint). Adjust if IIIT-H announces a different date.
+        Default is set to <strong>May 2, 2027 at 09:00 AM IST</strong>. Update anytime when the official IIIT-H LEEE 2027 schedule is announced.
       </p>
-      <input type="date" id="examDateInput" class="search-input" style="width:100%;" />
-      <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <input type="datetime-local" id="examDateInput" class="search-input" style="width:100%;" />
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <button class="btn-secondary" id="resetExamDateBtn">Reset to May 2</button>
         <button class="btn-primary" id="saveExamDateBtn">Save Target Date</button>
       </div>
     </div>
@@ -1280,7 +1407,7 @@
       activeView: "today", // "today" | subject.id
       phoneTab: "subjects", // "subjects" | "today" | "stats" | "notes"
       openAccordions: { "linear-algebra": true },
-      examDate: "2027-04-18"
+      examDateTime: "2027-05-02T09:00:00+05:30"
     };
 
     let state = loadState();
@@ -1376,24 +1503,41 @@
       return streak;
     }
 
+    function parseTargetDateTime() {
+      const raw = state.examDateTime || "2027-05-02T09:00:00+05:30";
+      const parsed = new Date(raw);
+      return isNaN(parsed.getTime()) ? new Date("2027-05-02T09:00:00+05:30") : parsed;
+    }
+
     function updateCountdown() {
-      const target = new Date(state.examDate + "T09:00:00");
+      const target = parseTargetDateTime();
       const now = new Date();
-      const diffMs = target - now;
-      const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-      const start = new Date("2026-12-14T00:00:00");
-      const el = document.getElementById("countdownText");
-      if (daysLeft > 0) {
-        const preStart = Math.ceil((start - now) / (1000 * 60 * 60 * 24));
-        if (preStart > 0) {
-          el.textContent = `${daysLeft}d to LEEE 2027 (Starts in ${preStart}d)`;
-        } else {
-          el.textContent = `${daysLeft} days to LEEE 2027`;
-        }
-      } else if (daysLeft === 0) {
-        el.textContent = "Exam Day! Good luck!";
-      } else {
-        el.textContent = "LEEE 2027 Completed";
+      let diffMs = target.getTime() - now.getTime();
+      if (diffMs < 0) diffMs = 0;
+
+      const totalSecs = Math.floor(diffMs / 1000);
+      const days = Math.floor(totalSecs / 86400);
+      const hours = Math.floor((totalSecs % 86400) / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+
+      const dd = String(days).padStart(2, "0");
+      const hh = String(hours).padStart(2, "0");
+      const mm = String(mins).padStart(2, "0");
+      const ss = String(secs).padStart(2, "0");
+
+      const dEl = document.getElementById("cdDays");
+      const hEl = document.getElementById("cdHours");
+      const mEl = document.getElementById("cdMins");
+      const sEl = document.getElementById("cdSecs");
+      if (dEl) dEl.textContent = dd;
+      if (hEl) hEl.textContent = hh;
+      if (mEl) mEl.textContent = mm;
+      if (sEl) sEl.textContent = ss;
+
+      const pillEl = document.getElementById("countdownPillText");
+      if (pillEl) {
+        pillEl.textContent = diffMs === 0 ? "Exam Time!" : `${dd}d ${hh}h ${mm}m ${ss}s left`;
       }
     }
 
@@ -1989,7 +2133,7 @@
         checked: state.checked,
         notes: state.notes,
         activityDates: state.activityDates,
-        examDate: state.examDate
+        examDateTime: state.examDateTime
       }, null, 2);
       syncModal.classList.add("open");
     }
@@ -2005,7 +2149,7 @@
         checked: state.checked,
         notes: state.notes,
         activityDates: state.activityDates,
-        examDate: state.examDate
+        examDateTime: state.examDateTime
       }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -2035,7 +2179,8 @@
       state.checked = obj.checked || {};
       if (obj.notes) state.notes = obj.notes;
       if (obj.activityDates) state.activityDates = obj.activityDates;
-      if (obj.examDate) state.examDate = obj.examDate;
+      if (obj.examDateTime) state.examDateTime = obj.examDateTime;
+      else if (obj.examDate) state.examDateTime = `${obj.examDate}T09:00:00+05:30`;
       saveState();
       syncModal.classList.remove("open");
       renderApp();
@@ -2076,21 +2221,37 @@
       }
     });
 
-    // Exam Date Modal
+    // Exam Date & Time Modal
     const examModal = document.getElementById("examModal");
-    document.getElementById("countdownBtn").addEventListener("click", () => {
-      document.getElementById("examDateInput").value = state.examDate;
+    function toLocalDatetimeInputValue(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return "2027-05-02T09:00";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function openExamModal() {
+      document.getElementById("examDateInput").value = toLocalDatetimeInputValue(state.examDateTime || "2027-05-02T09:00:00+05:30");
       examModal.classList.add("open");
-    });
+    }
+    document.getElementById("countdownBtn").addEventListener("click", openExamModal);
+    document.getElementById("countdownPillBtn").addEventListener("click", openExamModal);
     document.getElementById("closeExamModal").addEventListener("click", () => examModal.classList.remove("open"));
+    examModal.addEventListener("click", (e) => { if (e.target === examModal) examModal.classList.remove("open"); });
+    document.getElementById("resetExamDateBtn").addEventListener("click", () => {
+      state.examDateTime = "2027-05-02T09:00:00+05:30";
+      saveState();
+      updateCountdown();
+      examModal.classList.remove("open");
+      showToast("Reset to May 2, 2027 09:00 IST");
+    });
     document.getElementById("saveExamDateBtn").addEventListener("click", () => {
       const val = document.getElementById("examDateInput").value;
       if (val) {
-        state.examDate = val;
+        state.examDateTime = `${val}:00+05:30`;
         saveState();
         updateCountdown();
         examModal.classList.remove("open");
-        showToast("Target exam date updated!");
+        showToast("Target exam date & time updated!");
       }
     });
 
@@ -2107,8 +2268,9 @@
       if (state.deviceMode === "auto") renderApp();
     });
 
-    // Initial render
+    // Initial render + 1000ms live countdown tick
     renderApp();
+    setInterval(updateCountdown, 1000);
   </script>
 </body>
 </html>
