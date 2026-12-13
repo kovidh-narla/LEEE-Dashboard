@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>IIIT-H LEEE 2027 (CSD) — 4-Month Syllabus & Progress Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     /* ==========================================================================
        1. CSS DESIGN TOKENS & THEME VARIABLES
@@ -366,6 +367,36 @@
       color: var(--accent-primary);
     }
     .icon-btn svg { width: 15px; height: 15px; }
+
+    /* Supabase Sync Status Pill */
+    .sync-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+    .sync-status-pill.synced {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .sync-status-pill.syncing {
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .sync-status-pill.offline {
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.1);
+    }
 
     /* ==========================================================================
        3. DEVICE STAGE & PREVIEW FRAME (FOR TESTING ALL 3 DEVICES SEAMLESSLY)
@@ -1114,6 +1145,7 @@
     </div>
 
     <div class="header-actions">
+      <span class="sync-status-pill syncing" id="syncStatusPill" title="Supabase Real-Time Cloud Sync Status">⏳ Syncing...</span>
       <button class="icon-btn" id="frameToggleBtn" title="Toggle visual device frame preview on large screens">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
         <span id="frameToggleText">Frame: Off</span>
@@ -1393,9 +1425,144 @@
     ];
 
     /* ========================================================================
-       2. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+       2. STATE MANAGEMENT, LOCALSTORAGE & SUPABASE REAL-TIME SYNC
        ======================================================================== */
     const STORAGE_KEY = "leee_2027_csd_dashboard_v1";
+    const SUPABASE_URL = "https://ljmnkwppxeyunhoxcgiz.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mPAu1Nub3x4MJqzm_4DbBQ_eeHOLbDe";
+    const SUPABASE_TABLE = "leee_progress";
+    const SUPABASE_ROW_ID = "kovidh_leee_2027";
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    let notesSyncTimer = null;
+
+    function setSyncStatus(mode, label) {
+      const el = document.getElementById("syncStatusPill");
+      if (!el) return;
+      el.className = `sync-status-pill ${mode}`;
+      el.textContent = label;
+    }
+
+    function parseRemoteNotes(rawNotes) {
+      if (!rawNotes) return {};
+      if (typeof rawNotes === "object") return rawNotes;
+      if (typeof rawNotes === "string") {
+        const trimmed = rawNotes.trim();
+        if (trimmed.startsWith("{")) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (parsed && typeof parsed === "object") return parsed;
+          } catch {}
+        }
+        return { _global: rawNotes };
+      }
+      return {};
+    }
+
+    function applyRemoteRow(row) {
+      if (!row) return;
+      if (row.completed_days && typeof row.completed_days === "object") {
+        state.checked = row.completed_days;
+      }
+      if (row.notes !== undefined && row.notes !== null) {
+        state.notes = parseRemoteNotes(row.notes);
+      }
+      if (row.exam_date) {
+        state.examDateTime = row.exam_date;
+      }
+      saveState();
+      renderApp();
+    }
+
+    async function syncToSupabase() {
+      if (!supabaseClient || !navigator.onLine) {
+        setSyncStatus("offline", "⚠️ Offline (Local)");
+        return;
+      }
+      setSyncStatus("syncing", "⏳ Syncing...");
+      try {
+        const { error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .upsert({
+            id: SUPABASE_ROW_ID,
+            completed_days: state.checked,
+            notes: JSON.stringify(state.notes || {}),
+            exam_date: state.examDateTime,
+            updated_at: new Date().toISOString()
+          });
+        if (error) throw error;
+        setSyncStatus("synced", "☁️ Synced");
+      } catch (err) {
+        console.warn("Supabase upsert failed:", err);
+        setSyncStatus("offline", "⚠️ Offline (Local)");
+      }
+    }
+
+    async function initSupabaseSync() {
+      if (!supabaseClient) {
+        setSyncStatus("offline", "⚠️ Offline (Local)");
+        return;
+      }
+      setSyncStatus("syncing", "⏳ Syncing...");
+      try {
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select("*")
+          .eq("id", SUPABASE_ROW_ID)
+          .single();
+
+        if (error && error.code !== "PGRST116") {
+          throw error;
+        }
+        if (data) {
+          applyRemoteRow(data);
+        } else {
+          // Seed initial row if not yet created in Supabase
+          await syncToSupabase();
+        }
+        setSyncStatus("synced", "☁️ Synced");
+      } catch (err) {
+        console.warn("Supabase initial load failed, using localStorage:", err);
+        setSyncStatus("offline", "⚠️ Offline (Local)");
+      }
+
+      // Live Real-Time Subscription across devices
+      try {
+        supabaseClient
+          .channel("leee_progress_realtime")
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: SUPABASE_TABLE,
+              filter: `id=eq.${SUPABASE_ROW_ID}`
+            },
+            (payload) => {
+              if (!payload || !payload.new) return;
+              const isEditingNotes = document.activeElement && document.activeElement.id === "quickNotesInput";
+              if (isEditingNotes) {
+                if (payload.new.completed_days) state.checked = payload.new.completed_days;
+                if (payload.new.exam_date) state.examDateTime = payload.new.exam_date;
+                saveState();
+                updateCountdown();
+              } else {
+                applyRemoteRow(payload.new);
+              }
+              setSyncStatus("synced", "☁️ Synced");
+            }
+          )
+          .subscribe((status) => {
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              setSyncStatus("offline", "⚠️ Offline (Local)");
+            }
+          });
+      } catch (err) {
+        console.warn("Supabase realtime subscription failed:", err);
+      }
+    }
 
     const defaultState = {
       checked: {},       // { "linear-algebra:1": true }
@@ -1996,6 +2163,7 @@
       }
       saveState();
       renderApp();
+      syncToSupabase();
     }
 
     function bindDynamicEvents() {
@@ -2051,13 +2219,18 @@
         });
       }
 
-      // Quick notes auto-save
+      // Quick notes auto-save + 600ms debounced Supabase sync
       const notesEl = document.getElementById("quickNotesInput");
       if (notesEl) {
         notesEl.addEventListener("input", (e) => {
           const k = e.target.dataset.notekey;
           state.notes[k] = e.target.value;
           saveState();
+          setSyncStatus("syncing", "⏳ Syncing...");
+          clearTimeout(notesSyncTimer);
+          notesSyncTimer = setTimeout(() => {
+            syncToSupabase();
+          }, 600);
         });
       }
 
@@ -2087,12 +2260,14 @@
       state.framePreview = !state.framePreview;
       saveState();
       renderApp();
+      syncToSupabase();
     });
 
     document.getElementById("themeBtn").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
       saveState();
       renderApp();
+      syncToSupabase();
     });
 
     // Keyboard Shortcuts (J/K to navigate days, Space to toggle completion)
@@ -2184,6 +2359,7 @@
       saveState();
       syncModal.classList.remove("open");
       renderApp();
+      syncToSupabase();
       showToast("Progress imported & synced!");
     }
 
@@ -2217,6 +2393,7 @@
         saveState();
         syncModal.classList.remove("open");
         renderApp();
+        syncToSupabase();
         showToast("All progress reset.");
       }
     });
@@ -2241,6 +2418,7 @@
       state.examDateTime = "2027-05-02T09:00:00+05:30";
       saveState();
       updateCountdown();
+      syncToSupabase();
       examModal.classList.remove("open");
       showToast("Reset to May 2, 2027 09:00 IST");
     });
@@ -2250,6 +2428,7 @@
         state.examDateTime = `${val}:00+05:30`;
         saveState();
         updateCountdown();
+        syncToSupabase();
         examModal.classList.remove("open");
         showToast("Target exam date & time updated!");
       }
@@ -2267,10 +2446,13 @@
     window.addEventListener("resize", () => {
       if (state.deviceMode === "auto") renderApp();
     });
+    window.addEventListener("offline", () => setSyncStatus("offline", "⚠️ Offline (Local)"));
+    window.addEventListener("online", () => initSupabaseSync());
 
-    // Initial render + 1000ms live countdown tick
+    // Initial render + 1000ms live countdown tick + Supabase startup sync
     renderApp();
     setInterval(updateCountdown, 1000);
+    initSupabaseSync();
   </script>
 </body>
 </html>
