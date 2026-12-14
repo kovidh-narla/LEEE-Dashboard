@@ -199,39 +199,36 @@
     .cd-boxes {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 7px;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
     }
 
     .cd-box {
       display: inline-flex;
       align-items: baseline;
-      gap: 2px;
-      padding: 4px 7px;
-      border-radius: 6px;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 7px;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
     }
 
     .cd-val {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
       color: var(--text-primary);
       letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
     }
 
     .cd-unit {
-      font-size: 10px;
-      font-weight: 700;
+      font-size: 10.5px;
+      font-weight: 600;
       color: var(--text-secondary);
-    }
-
-    .cd-sep {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
     }
 
     .cd-settings-btn {
@@ -255,7 +252,31 @@
     .countdown-pill-wrap {
       display: none;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
+      margin-top: 4px;
+      width: 100%;
+    }
+
+    .phone-cd-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      flex: 1;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .phone-cd-grid .cd-box {
+      justify-content: center;
+      padding: 4px 6px;
+    }
+
+    .phone-cd-grid .cd-val {
+      font-size: 12px;
+    }
+
+    .phone-cd-grid .cd-unit {
+      font-size: 10px;
     }
 
     /* Laptop (Dell DC15250): Prominent 4-box in center of header */
@@ -263,32 +284,36 @@
       order: 0;
     }
 
-    /* Tablet (Lenovo Tab K10): Sleek compact 4-box next to device switcher */
+    /* Tablet (Lenovo Tab K10): Sleek compact 4-box in top bar without overflowing */
     html[data-device="tablet"] .countdown-widget {
       padding: 3px 6px;
-      gap: 4px;
+      gap: 5px;
       order: 2;
+      max-width: 100%;
+    }
+    html[data-device="tablet"] .cd-boxes {
+      gap: 5px;
     }
     html[data-device="tablet"] .cd-box {
-      padding: 3px 5px;
+      padding: 3px 6px;
     }
     html[data-device="tablet"] .cd-val {
-      font-size: 12px;
+      font-size: 11.5px;
     }
     html[data-device="tablet"] .cd-unit {
       font-size: 9.5px;
     }
 
-    /* Phone (JioPhone Next): Single-line pill badge below header title */
+    /* Phone (JioPhone Next): 2x2 grid below header title */
     html[data-device="phone"] .countdown-widget {
       display: none;
     }
     html[data-device="phone"] .countdown-pill-wrap {
-      display: inline-flex;
+      display: flex;
     }
     @media (max-width: 540px) {
       .countdown-widget { display: none; }
-      .countdown-pill-wrap { display: inline-flex; }
+      .countdown-pill-wrap { display: flex; }
     }
 
     /* Device Switcher Bar */
@@ -1098,12 +1123,15 @@
         <div class="brand-title">IIIT-H LEEE 2027 (CSD Track)</div>
         <div class="brand-subtitle">
           <span>Dec 14, 2026 &ndash; May 2027</span>
-          <span class="countdown-pill-wrap">
-            <button class="countdown-pill" id="countdownPillBtn" title="Click to set exam date &amp; time">
-              <span class="countdown-dot"></span>
-              <span id="countdownPillText">000d 00h 00m 00s left</span>
-            </button>
-          </span>
+        </div>
+        <div class="countdown-pill-wrap">
+          <div class="phone-cd-grid" aria-label="Live Countdown to IIIT-H LEEE 2027">
+            <span class="cd-box"><span class="cd-val" id="pCdDays">0</span><span class="cd-unit">days</span></span>
+            <span class="cd-box"><span class="cd-val" id="pCdHours">0</span><span class="cd-unit">hrs</span></span>
+            <span class="cd-box"><span class="cd-val" id="pCdMins">0</span><span class="cd-unit">mins</span></span>
+            <span class="cd-box"><span class="cd-val" id="pCdSecs">0</span><span class="cd-unit">secs</span></span>
+          </div>
+          <button class="cd-settings-btn" id="countdownPillBtn" title="Set Exam Date &amp; Time" aria-label="Set Exam Date">⚙️</button>
         </div>
       </div>
     </div>
@@ -1111,13 +1139,10 @@
     <!-- Prominent 4-Box Live Countdown (Laptop Center / Tablet Compact) -->
     <div class="countdown-widget" aria-label="Live Countdown to IIIT-H LEEE 2027">
       <div class="cd-boxes" id="countdownBoxes">
-        <span class="cd-box"><span class="cd-val" id="cdDays">000</span><span class="cd-unit">d</span></span>
-        <span class="cd-sep">:</span>
-        <span class="cd-box"><span class="cd-val" id="cdHours">00</span><span class="cd-unit">h</span></span>
-        <span class="cd-sep">:</span>
-        <span class="cd-box"><span class="cd-val" id="cdMins">00</span><span class="cd-unit">m</span></span>
-        <span class="cd-sep">:</span>
-        <span class="cd-box"><span class="cd-val" id="cdSecs">00</span><span class="cd-unit">s</span></span>
+        <span class="cd-box"><span class="cd-val" id="cdDays">0</span><span class="cd-unit">days</span></span>
+        <span class="cd-box"><span class="cd-val" id="cdHours">0</span><span class="cd-unit">hrs</span></span>
+        <span class="cd-box"><span class="cd-val" id="cdMins">0</span><span class="cd-unit">mins</span></span>
+        <span class="cd-box"><span class="cd-val" id="cdSecs">0</span><span class="cd-unit">secs</span></span>
       </div>
       <button class="cd-settings-btn" id="countdownBtn" title="Set Exam Date &amp; Time" aria-label="Set Exam Date">⚙️</button>
     </div>
@@ -1678,33 +1703,25 @@
 
     function updateCountdown() {
       const target = parseTargetDateTime();
-      const now = new Date();
-      let diffMs = target.getTime() - now.getTime();
-      if (diffMs < 0) diffMs = 0;
+      const diffMs = Math.max(0, target.getTime() - Date.now());
 
+      const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+      const totalMins = Math.floor(diffMs / (1000 * 60));
       const totalSecs = Math.floor(diffMs / 1000);
-      const days = Math.floor(totalSecs / 86400);
-      const hours = Math.floor((totalSecs % 86400) / 3600);
-      const mins = Math.floor((totalSecs % 3600) / 60);
-      const secs = totalSecs % 60;
 
-      const dd = String(days).padStart(2, "0");
-      const hh = String(hours).padStart(2, "0");
-      const mm = String(mins).padStart(2, "0");
-      const ss = String(secs).padStart(2, "0");
+      const dStr = totalDays.toLocaleString();
+      const hStr = totalHours.toLocaleString();
+      const mStr = totalMins.toLocaleString();
+      const sStr = totalSecs.toLocaleString();
 
-      const dEl = document.getElementById("cdDays");
-      const hEl = document.getElementById("cdHours");
-      const mEl = document.getElementById("cdMins");
-      const sEl = document.getElementById("cdSecs");
-      if (dEl) dEl.textContent = dd;
-      if (hEl) hEl.textContent = hh;
-      if (mEl) mEl.textContent = mm;
-      if (sEl) sEl.textContent = ss;
-
-      const pillEl = document.getElementById("countdownPillText");
-      if (pillEl) {
-        pillEl.textContent = diffMs === 0 ? "Exam Time!" : `${dd}d ${hh}h ${mm}m ${ss}s left`;
+      const ids = [
+        ["cdDays", dStr], ["cdHours", hStr], ["cdMins", mStr], ["cdSecs", sStr],
+        ["pCdDays", dStr], ["pCdHours", hStr], ["pCdMins", mStr], ["pCdSecs", sStr]
+      ];
+      for (const [id, val] of ids) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
       }
     }
 
